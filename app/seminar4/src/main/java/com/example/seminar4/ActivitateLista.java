@@ -2,12 +2,13 @@ package com.example.seminar4;
 
 import android.content.Intent;
 import android.os.Bundle;
+import android.widget.EditText;
 import android.widget.ListView;
+import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.activity.EdgeToEdge;
 import androidx.appcompat.app.AppCompatActivity;
-import androidx.core.content.IntentCompat;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
@@ -16,16 +17,14 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class ActivitateLista extends AppCompatActivity {
-    //Seminaru 5
-    //private ArrayList<Computer> lista;
-    //private ArrayAdapter<Computer> adapter;
 
-    //Seminaru 6
-    private List<Computer> lista = null;
-    private int idModificat = 0;
-    private ComputerAdapter adapter = null;
+    private static final int COD_MODIFICARE = 209;
 
-    List<String> linkuriImagini = new ArrayList<>();
+    private final List<Computer> lista = new ArrayList<>();
+    private ComputerAdapter adapter;
+    private AppDataBase db;
+    private TextView tvInfo;
+    private EditText etMarca, etPretMax;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -38,39 +37,62 @@ public class ActivitateLista extends AppCompatActivity {
             return insets;
         });
 
-        lista = IntentCompat.getParcelableArrayListExtra(getIntent(), "lista", Computer.class);
-        if (lista == null) lista = new ArrayList<>();
+        db = AppDataBase.getInstance(this);
+        tvInfo = findViewById(R.id.tv_info);
+        etMarca = findViewById(R.id.et_filtru_marca);
 
         ListView lv = findViewById(R.id.lv_computere);
-
-       //adapter = new ArrayAdapter<>(this, android.R.layout.simple_list_item_1, lista);
-        //lv.setAdapter(adapter);
         adapter = new ComputerAdapter(lista, getApplicationContext(), R.layout.row_computer);
         lv.setAdapter(adapter);
 
-        //lv.setOnItemClickListener((parent, view, position, id) ->
-                //Toast.makeText(this, lista.get(position).toString(), Toast.LENGTH_LONG).show());
+        incarcaToate();
 
         lv.setOnItemClickListener((parent, view, position, id) -> {
             Intent it = new Intent(getApplicationContext(), ActivitateAdaugare.class);
             it.putExtra("computer", lista.get(position));
-            idModificat = position;
-            startActivityForResult(it, 209);
+            startActivityForResult(it, COD_MODIFICARE);
         });
 
         lv.setOnItemLongClickListener((parent, view, position, id) -> {
-            lista.remove(position);
-            adapter.notifyDataSetChanged();
+            db.computerDao().delete(lista.get(position));
+            incarcaToate();
             Toast.makeText(this, "Computer șters", Toast.LENGTH_SHORT).show();
             return true;
+        });
+
+        findViewById(R.id.btn_toate).setOnClickListener(v -> incarcaToate());
+
+        findViewById(R.id.btn_marca).setOnClickListener(v ->
+                afiseaza(db.computerDao().getByMarca(etMarca.getText().toString().trim())));
+
+        findViewById(R.id.btn_ssd).setOnClickListener(v ->
+                afiseaza(db.computerDao().getCuSsd()));
+
+        findViewById(R.id.btn_sterge_tot).setOnClickListener(v -> {
+            db.computerDao().deleteAll();
+            incarcaToate();
+            Toast.makeText(this, "Tabela a fost golita", Toast.LENGTH_SHORT).show();
         });
 
         trimiteRezultat();
     }
 
+    private void incarcaToate() {
+        afiseaza(db.computerDao().getAll());
+    }
+
+    private void afiseaza(List<Computer> rezultat) {
+        lista.clear();
+        lista.addAll(rezultat);
+        adapter.notifyDataSetChanged();
+        tvInfo.setText("Total în BD: " + db.computerDao().count()
+                + " | Afișate: " + lista.size());
+        trimiteRezultat();
+    }
+
     private void trimiteRezultat() {
         Intent it = new Intent();
-        it.putParcelableArrayListExtra("lista", new ArrayList<>(lista));
+        it.putParcelableArrayListExtra("lista", new ArrayList<>(db.computerDao().getAll()));
         setResult(RESULT_OK, it);
     }
 
@@ -83,13 +105,8 @@ public class ActivitateLista extends AppCompatActivity {
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
-        if (requestCode == 209 && resultCode == RESULT_OK && data != null && idModificat >= 0 && idModificat < lista.size()) {
-            Computer modificat = IntentCompat.getParcelableExtra(data, "computer", Computer.class);
-            if (modificat != null) {
-                lista.set(idModificat, modificat);
-                adapter.notifyDataSetChanged();
-                trimiteRezultat();
-            }
+        if (requestCode == COD_MODIFICARE && resultCode == RESULT_OK) {
+            incarcaToate();
         }
     }
 }

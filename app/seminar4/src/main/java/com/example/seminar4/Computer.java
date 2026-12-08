@@ -3,7 +3,15 @@ package com.example.seminar4;
 import android.os.Parcel;
 import android.os.Parcelable;
 
+import androidx.room.Entity;
+import androidx.room.Ignore;
+import androidx.room.PrimaryKey;
+
+@Entity(tableName = "computere")
 public class Computer implements Parcelable {
+    @PrimaryKey(autoGenerate = true)
+    private int id;
+
     final private String marca;
     final private double pret;
     final private boolean areSsd;
@@ -22,7 +30,9 @@ public class Computer implements Parcelable {
         this.placaVideoDedicata = placaVideoDedicata;
     }
 
+    @Ignore
     protected Computer(Parcel in) {
+        id = in.readInt();
         marca = in.readString();
         pret = in.readDouble();
         areSsd = in.readByte() != 0;
@@ -34,6 +44,7 @@ public class Computer implements Parcelable {
 
     @Override
     public void writeToParcel(Parcel dest, int flags) {
+        dest.writeInt(id);
         dest.writeString(marca);
         dest.writeDouble(pret);
         dest.writeByte((byte) (areSsd ? 1 : 0));
@@ -59,6 +70,8 @@ public class Computer implements Parcelable {
                 + "\nPlacă video dedicată: " + (placaVideoDedicata ? "da" : "nu");
     }
 
+    public int getId() { return id; }
+    public void setId(int id) { this.id = id; }
     public String getMarca() { return marca; }
     public double getPret() { return pret; }
     public boolean isAreSsd() { return areSsd; }

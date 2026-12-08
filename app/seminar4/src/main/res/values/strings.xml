@@ -14,4 +14,11 @@
     <string name="afiseaza_lista">Afiseaza lista</string>
     <string name="imagini">Imagini</string>
     <string name="uncalculatorrandom">UnCalculatorRandom</string>
+    <string name="marca">Marcă</string>
+    <string name="pre_maxim">Preț maxim</string>
+    <string name="toate">Toate</string>
+    <string name="dup_marc">După marcă</string>
+    <string name="pre_max">Preț max</string>
+    <string name="cu_ssd">Cu SSD</string>
+    <string name="terge_tot">Șterge tot</string>
 </resources>
